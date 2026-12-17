@@ -14,7 +14,7 @@ const EMAIL_APPS = {
     steps: [
       'Copy your signature.',
       'In Outlook, open Settings, then Account, then Signatures.',
-      'Paste it in and save.',
+      'Paste it in and save. Paste it here, not into an email, or Outlook changes the font and puts a white box behind the logo.',
     ],
   },
 } as const
