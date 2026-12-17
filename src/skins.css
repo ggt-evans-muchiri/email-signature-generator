@@ -1,0 +1,481 @@
+/* Looks a person can switch between (src/config/styles.ts). Each look is keyed on
+   data-style on <html> and only restyles: no layout, text or behaviour changes.
+   "classic" has no rules here: it is the base look in index.css.
+
+   corporate  green-tinted greys, big headline, soft shadows
+   sticker    warm paper, ink outlines, hard offset shadows, yellow highlight
+   soft       big round corners, pale green page
+   lime       condensed capitals, square corners, 2px outlines, no shadows
+
+   No look colours the header: it always sits on the page background. */
+
+/* ================= Tokens ================= */
+
+:root[data-style='corporate'] {
+  --primary: #b4e04a;
+  --radius: 18px;
+  --radius-inner: 12px;
+  --radius-field: 10px;
+  --btn-radius: 10px;
+  --heading: 'Sora', var(--sans);
+  --card-shadow: 0 18px 44px rgba(16, 20, 12, 0.14);
+}
+
+:root[data-style='corporate'][data-theme='light'] {
+  --bg: #f4f5f0;
+  --surface: #ffffff;
+  --subtle: #f6f7f2;
+  --hover: #eceee4;
+  --border: #e2e4da;
+  --input: #cfd3c4;
+  --fg: #10140c;
+  --muted: #5a5f52;
+  --placeholder: #989c8e;
+  --dot: #d9dcd0;
+  --field: #f0f2e9;
+  --field-hover: #e8ebde;
+  --raised: #ffffff;
+  --focus-edge: #b9c0a6;
+  --focus-halo: rgba(74, 115, 4, 0.14);
+  --brand: #46700a;
+}
+
+:root[data-style='corporate'][data-theme='dark'] {
+  --bg: #0a0f07;
+  --surface: #131a0e;
+  --subtle: #0f150b;
+  --hover: #232e1a;
+  --border: #26301d;
+  --input: #3a472e;
+  --fg: #f4f7ec;
+  --muted: #a6ad98;
+  --placeholder: #727a66;
+  --dot: #26301d;
+  --field: #1d2716;
+  --field-hover: #243020;
+  --raised: #3a472e;
+  --focus-edge: #55663f;
+  --focus-halo: rgba(180, 224, 74, 0.12);
+  --brand: #b4e04a;
+  --card-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-style='sticker'] {
+  --primary: #b4e04a;
+  --radius: 16px;
+  --radius-inner: 12px;
+  --radius-field: 10px;
+  --btn-radius: 10px;
+  --heading: 'Bricolage Grotesque', var(--sans);
+  --line-w: 2px;
+  --pop: #ffd84d;
+  --pop-ink: #15170f;
+}
+
+:root[data-style='sticker'][data-theme='light'] {
+  --bg: #fbf6e9;
+  --surface: #ffffff;
+  --subtle: #f4eedc;
+  --hover: #f4eedc;
+  --border: #15170f;
+  --input: #15170f;
+  --fg: #15170f;
+  --muted: #5c6050;
+  --placeholder: #9a9e8e;
+  --dot: #d8d1bb;
+  --field: #ffffff;
+  --field-hover: #ffffff;
+  --raised: #ffd84d;
+  --brand: #3f6603;
+  --shadow-c: #15170f;
+}
+
+:root[data-style='sticker'][data-theme='dark'] {
+  --bg: #15170f;
+  --surface: #1f2218;
+  --subtle: #191c13;
+  --hover: #2a2e20;
+  --border: #f4f1e4;
+  --input: #f4f1e4;
+  --fg: #f4f1e4;
+  --muted: #b3b5a3;
+  --placeholder: #7d806f;
+  --dot: #33372a;
+  --field: #1f2218;
+  --field-hover: #1f2218;
+  --raised: #ffd84d;
+  --brand: #b4e04a;
+  --shadow-c: #b4e04a;
+}
+
+:root[data-style='soft'] {
+  --primary: #b4e04a;
+  --radius: 28px;
+  --radius-inner: 20px;
+  --radius-field: 14px;
+  --btn-radius: 999px;
+  --heading: 'Plus Jakarta Sans', var(--sans);
+  --focus-edge: #b4e04a;
+}
+
+:root[data-style='soft'][data-theme='light'] {
+  --bg: #f2f7e4;
+  --surface: #ffffff;
+  --subtle: #f7faee;
+  --hover: #eaf2d6;
+  --border: #e0e9c8;
+  --input: #d5dfbc;
+  --fg: #1b2110;
+  --muted: #5f6753;
+  --placeholder: #9aa28a;
+  --dot: #dfe8c9;
+  --field: #f1f6e2;
+  --field-hover: #e9f1d5;
+  --raised: #ffffff;
+  --focus-halo: rgba(180, 224, 74, 0.4);
+  --brand: #46700a;
+  --card-shadow: 0 14px 40px rgba(70, 100, 10, 0.1);
+  --hl: #c6ea6c;
+}
+
+:root[data-style='soft'][data-theme='dark'] {
+  --bg: #10160a;
+  --surface: #182010;
+  --subtle: #141b0d;
+  --hover: #263219;
+  --border: #28331c;
+  --input: #3a4829;
+  --fg: #f1f6e4;
+  --muted: #a9b298;
+  --placeholder: #747d63;
+  --dot: #28331c;
+  --field: #202b16;
+  --field-hover: #27341b;
+  --raised: #3a4829;
+  --focus-halo: rgba(180, 224, 74, 0.22);
+  --brand: #b4e04a;
+  --card-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+  --hl: #4a7304;
+}
+
+/* ================= Shared by every new look ================= */
+
+:root[data-style]:not([data-style='classic']) .page-intro h1 {
+  margin-bottom: 12px;
+  font-family: var(--heading);
+  font-size: clamp(28px, 3.2vw + 14px, 52px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+:root[data-style]:not([data-style='classic']) .page-intro p {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+:root[data-style]:not([data-style='classic']) :is(.card__heading h2, .preview-head h2, .howto__head h2) {
+  font-family: var(--heading);
+  font-weight: 700;
+}
+
+:root[data-style]:not([data-style='classic']) .hl {
+  white-space: nowrap;
+}
+
+:root[data-style]:not([data-style='classic']) .btn {
+  border-radius: var(--btn-radius);
+  font-weight: 600;
+}
+
+:root[data-style]:not([data-style='classic']) .btn--primary {
+  color: #10140c;
+}
+
+/* These looks put their own shadows on buttons, so focus uses an outline instead. */
+:root[data-style]:not([data-style='classic']) button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:root[data-style]:not([data-style='classic']) .steps__number {
+  display: inline-grid;
+  place-items: center;
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #10140c;
+  font-weight: 500;
+}
+
+/* ================= Corporate ================= */
+
+:root[data-style='corporate'] .hl {
+  color: var(--brand);
+}
+
+:root[data-style='corporate'] .card {
+  box-shadow: var(--card-shadow);
+}
+
+:root[data-style='corporate'] :is(.segmented, .segmented__btn) {
+  border-radius: 10px;
+}
+
+:root[data-style='corporate'] .segmented__btn {
+  border-radius: 8px;
+}
+
+:root[data-style='corporate'][data-theme='light'] .btn--primary,
+:root[data-style='corporate'][data-theme='light'] .steps__number {
+  background: #10140c;
+  color: #b4e04a;
+}
+
+/* ================= Sticker: outlines ================= */
+
+:root[data-style='sticker'] .card {
+  border-width: var(--line-w);
+  box-shadow: 5px 5px 0 var(--shadow-c);
+}
+
+:root[data-style='sticker'] .card__footer {
+  border-top-width: var(--line-w);
+  border-radius: 0 0 calc(var(--radius) - var(--line-w)) calc(var(--radius) - var(--line-w));
+}
+
+:root[data-style='sticker'] :is(.input, .select, .phone-country-trigger, .phone-country-search) {
+  border: var(--line-w) solid var(--border);
+  background: var(--surface);
+}
+
+:root[data-style='sticker'] .phone-field .input {
+  margin-left: calc(-1 * var(--line-w));
+}
+
+:root[data-style='sticker'] :is(.input:focus, .phone-country-trigger:focus-visible, .phone-country-search:focus) {
+  border-color: var(--border);
+  box-shadow: 3px 3px 0 var(--shadow-c);
+}
+
+:root[data-style='sticker'] :is(.input[aria-invalid='true'], .phone-country-trigger[aria-invalid='true']) {
+  border-color: var(--danger);
+}
+
+:root[data-style='sticker'] .input[aria-invalid='true']:focus {
+  box-shadow: 3px 3px 0 var(--danger);
+}
+
+:root[data-style='sticker'] .btn {
+  border: var(--line-w) solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow-c);
+  font-weight: 700;
+}
+
+:root[data-style='sticker'] .btn--secondary {
+  background: var(--surface);
+}
+
+:root[data-style='sticker'] .btn--secondary:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+:root[data-style='sticker'] .btn:active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(3px, 3px);
+}
+
+:root[data-style='sticker'] .segmented {
+  border: var(--line-w) solid var(--border);
+  border-radius: 10px;
+  background: var(--subtle);
+}
+
+:root[data-style='sticker'] .segmented__btn {
+  border-radius: 6px;
+}
+
+:root[data-style='sticker'] .segmented__btn[aria-pressed='true'] {
+  box-shadow: none;
+  color: var(--pop-ink);
+}
+
+:root[data-style='sticker'] :is(.stage, .phone-country-menu) {
+  border-width: var(--line-w);
+}
+
+:root[data-style='sticker'] .phone-country-menu {
+  box-shadow: 5px 5px 0 var(--shadow-c);
+}
+
+:root[data-style='sticker'] .tabs {
+  border-bottom-width: var(--line-w);
+}
+
+:root[data-style='sticker'] .steps__number {
+  border: var(--line-w) solid var(--border);
+  transform: rotate(-4deg);
+}
+
+:root[data-style='sticker'] .hl {
+  display: inline-block;
+  padding: 0 0.14em;
+  border-radius: 12px;
+  background: var(--pop);
+  color: var(--pop-ink);
+}
+
+/* ================= Sticker ================= */
+
+:root[data-style='sticker'] .hl {
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow-c);
+  transform: rotate(-2deg);
+}
+
+:root[data-style='sticker'] .theme-switch {
+  border-width: var(--line-w);
+  background: var(--surface);
+}
+
+:root[data-style='sticker'] .theme-switch__btn[aria-pressed='true'] {
+  background: var(--pop);
+  color: var(--pop-ink);
+}
+
+:root[data-style='sticker'] .mail {
+  transform: rotate(-0.6deg);
+}
+
+/* ================= Lime ================= */
+
+:root[data-style='lime'] {
+  --primary: #b4e04a;
+  --radius: 6px;
+  --radius-inner: 4px;
+  --radius-field: 4px;
+  --btn-radius: 4px;
+  --heading: 'Oswald', 'Arial Narrow', var(--sans);
+}
+
+:root[data-style='lime'][data-theme='light'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --subtle: #f3f4ef;
+  --hover: #e9ebe2;
+  --border: #10140c;
+  --input: #10140c;
+  --fg: #10140c;
+  --muted: #555a4c;
+  --placeholder: #959a8a;
+  --dot: #d9dcd0;
+  --field: #f0f1eb;
+  --field-hover: #e7e9df;
+  --raised: #10140c;
+  --raised-fg: #b4e04a;
+  --focus-edge: #10140c;
+  --focus-halo: rgba(180, 224, 74, 0.6);
+  --brand: #46700a;
+}
+
+:root[data-style='lime'][data-theme='dark'] {
+  --bg: #0b0c0a;
+  --surface: #0b0c0a;
+  --subtle: #141611;
+  --hover: #24271e;
+  --border: #b4e04a;
+  --input: #b4e04a;
+  --fg: #f4f7ec;
+  --muted: #a3a897;
+  --placeholder: #6b7062;
+  --dot: #262a22;
+  --field: #1b1e16;
+  --field-hover: #24271e;
+  --raised: #b4e04a;
+  --raised-fg: #10140c;
+  --focus-edge: #b4e04a;
+  --focus-halo: rgba(180, 224, 74, 0.25);
+  --brand: #b4e04a;
+}
+
+:root[data-style='lime'] .page-intro h1,
+:root[data-style='lime'] :is(.card__heading h2, .preview-head h2, .howto__head h2) {
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+:root[data-style='lime'] .page-intro h1 {
+  font-size: clamp(32px, 4.2vw + 14px, 68px);
+  line-height: 1;
+}
+
+:root[data-style='lime'] .hl {
+  display: inline-block;
+  padding: 0 0.12em;
+  background: var(--raised);
+  color: var(--raised-fg);
+}
+
+:root[data-style='lime'] :is(.card, .stage) {
+  border-width: 2px;
+}
+
+:root[data-style='lime'] .card__footer {
+  border-top-width: 2px;
+  border-radius: 0 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px);
+}
+
+:root[data-style='lime']:not([data-style='classic']) :is(.segmented, .segmented__btn, .mail, .steps__number) {
+  border-radius: 4px;
+}
+
+:root[data-style='lime'] .segmented__btn[aria-pressed='true'] {
+  box-shadow: none;
+  color: var(--raised-fg);
+}
+
+:root[data-style='lime'] .btn {
+  font-family: var(--heading);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root[data-style='lime'][data-theme='light'] .btn--primary,
+:root[data-style='lime'][data-theme='light'] .steps__number {
+  background: #10140c;
+  color: #b4e04a;
+}
+
+/* ================= Soft ================= */
+
+:root[data-style='soft'] .hl {
+  background: linear-gradient(transparent 58%, var(--hl) 58%);
+}
+
+:root[data-style='soft'] .card {
+  box-shadow: var(--card-shadow);
+}
+
+:root[data-style='soft'] .btn--primary {
+  box-shadow: 0 6px 16px rgba(120, 170, 20, 0.35);
+}
+
+:root[data-style='soft'] .stage {
+  background-image: linear-gradient(135deg, var(--hover), var(--subtle));
+  background-size: auto;
+}
+
+:root[data-style='soft'] .steps__number {
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-style] .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
