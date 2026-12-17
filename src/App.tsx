@@ -84,6 +84,12 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {/* Animated page background, drawn per look in src/skins.css. Hidden in Classic. */}
+      <div className="app-bg" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="top-band">
         <div className="container">
           <header className="site-header">

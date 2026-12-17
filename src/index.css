@@ -145,6 +145,11 @@ input::placeholder {
 
 /* ---------- Shell ---------- */
 
+/* The animated background layer. Only the looks in skins.css turn it on. */
+.app-bg {
+  display: none;
+}
+
 .container {
   max-width: 1120px;
   margin: 0 auto;

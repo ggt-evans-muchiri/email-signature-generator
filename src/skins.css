@@ -474,6 +474,239 @@
   border-radius: 999px;
 }
 
+/* ================= Animated backgrounds ================= */
+
+/* One fixed layer behind the page (.app-bg with three <i> pieces). The big patterns stay
+   still and only the three small pieces move (transform or opacity). Large moving layers,
+   masks and blur were measured at 2 to 20 frames a second in WebKit, so avoid them here.
+   It stops for people who ask for reduced motion (index.css). The page and header go transparent so it shows through. */
+:root[data-style]:not([data-style='classic']) :is(body, .top-band) {
+  background: transparent;
+}
+
+:root[data-style]:not([data-style='classic']) .app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.app-bg i {
+  position: absolute;
+  display: block;
+}
+
+/* ---- Corporate: a grid that fades out down the page, with cells that light up ---- */
+
+:root[data-style='corporate'] .app-bg {
+  background-image:
+    radial-gradient(ellipse 90% 70% at 50% 0%, transparent 20%, var(--bg) 75%),
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size:
+    auto,
+    48px 48px,
+    48px 48px;
+}
+
+/* Each piece is one grid cell (the grid starts at the top left of the screen). */
+:root[data-style='corporate'] .app-bg i {
+  width: 47px;
+  height: 47px;
+  background: #b4e04a;
+  opacity: 0;
+  animation: bg-cell 7s ease-in-out infinite;
+}
+
+:root[data-style='corporate'] .app-bg i:nth-child(1) {
+  top: 49px;
+  left: 241px;
+}
+
+:root[data-style='corporate'] .app-bg i:nth-child(2) {
+  top: 145px;
+  left: 913px;
+  animation-duration: 9s;
+  animation-delay: -3s;
+}
+
+:root[data-style='corporate'] .app-bg i:nth-child(3) {
+  top: 97px;
+  left: 1105px;
+  animation-duration: 8s;
+  animation-delay: -5s;
+}
+
+@keyframes bg-cell {
+  30% {
+    opacity: 0.45;
+  }
+
+  60% {
+    opacity: 0;
+  }
+}
+
+/* ---- Soft: still colour clouds, with three bubbles floating ---- */
+
+:root[data-style='soft'] .app-bg {
+  --cloud-1: #d3ee8e;
+  --cloud-2: #bfe9d8;
+  --cloud-3: #f3ebb0;
+  background-image:
+    radial-gradient(circle at 5% 0%, var(--cloud-1), transparent 42%),
+    radial-gradient(circle at 100% 40%, var(--cloud-2), transparent 38%),
+    radial-gradient(circle at 40% 100%, var(--cloud-3), transparent 40%);
+}
+
+:root[data-style='soft'][data-theme='dark'] .app-bg {
+  --cloud-1: #24330f;
+  --cloud-2: #123026;
+  --cloud-3: #2e2b0e;
+}
+
+:root[data-style='soft'] .app-bg i {
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  opacity: 0.7;
+}
+
+:root[data-style='soft'] .app-bg i:nth-child(1) {
+  top: 104px;
+  right: 8vw;
+  width: 76px;
+  height: 76px;
+  animation: bg-float 8s ease-in-out infinite alternate;
+}
+
+:root[data-style='soft'] .app-bg i:nth-child(2) {
+  top: 56vh;
+  left: 1.5vw;
+  width: 44px;
+  height: 44px;
+  animation: bg-float 6s ease-in-out -2s infinite alternate;
+}
+
+:root[data-style='soft'] .app-bg i:nth-child(3) {
+  right: 2vw;
+  bottom: 10vh;
+  width: 104px;
+  height: 104px;
+  animation: bg-float 11s ease-in-out -4s infinite alternate;
+}
+
+/* ---- Sticker: a dot pattern, with three outlined shapes floating ---- */
+
+/* The dots stay still; only the three small shapes move. */
+:root[data-style='sticker'] .app-bg {
+  background-image: radial-gradient(var(--dot) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+:root[data-style='sticker'] .app-bg i {
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--shadow-c);
+}
+
+:root[data-style='sticker'] .app-bg i:nth-child(1) {
+  top: 96px;
+  right: 9vw;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: #ffd84d;
+  animation: bg-float 7s ease-in-out infinite alternate;
+}
+
+:root[data-style='sticker'] .app-bg i:nth-child(2) {
+  top: 58vh;
+  left: 1.5vw;
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: #b4e04a;
+  animation: bg-float-spin 11s ease-in-out infinite alternate;
+}
+
+:root[data-style='sticker'] .app-bg i:nth-child(3) {
+  right: 2vw;
+  bottom: 9vh;
+  width: 96px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--surface);
+  animation: bg-float 9s ease-in-out -3s infinite alternate;
+}
+
+@keyframes bg-float {
+  from {
+    transform: translateY(-10px) rotate(-6deg);
+  }
+
+  to {
+    transform: translateY(14px) rotate(8deg);
+  }
+}
+
+@keyframes bg-float-spin {
+  from {
+    transform: translateY(12px) rotate(-14deg);
+  }
+
+  to {
+    transform: translateY(-16px) rotate(22deg);
+  }
+}
+
+/* ---- Lime: still diagonal stripes across the top, with bars racing over them ---- */
+
+:root[data-style='lime'] .app-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 340px;
+  background:
+    linear-gradient(transparent, var(--bg)),
+    repeating-linear-gradient(135deg, transparent 0 26px, var(--hover) 26px 28px);
+}
+
+:root[data-style='lime'] .app-bg i {
+  left: -180px;
+  width: 140px;
+  height: 4px;
+  background: var(--primary);
+  animation: bg-dash 7s linear infinite;
+}
+
+:root[data-style='lime'] .app-bg i:nth-child(1) {
+  top: 62px;
+}
+
+:root[data-style='lime'] .app-bg i:nth-child(2) {
+  top: 148px;
+  width: 80px;
+  height: 2px;
+  background: var(--fg);
+  animation-duration: 11s;
+  animation-delay: -4s;
+}
+
+:root[data-style='lime'] .app-bg i:nth-child(3) {
+  top: 232px;
+  width: 220px;
+  animation-duration: 9s;
+  animation-delay: -6s;
+}
+
+@keyframes bg-dash {
+  to {
+    transform: translateX(calc(100vw + 360px));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-style] .btn:active:not(:disabled) {
     transform: none;
