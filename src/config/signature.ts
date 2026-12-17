@@ -18,7 +18,7 @@ export const SIGNATURE_MODES = {
     // Plain black text and links: Gmail and Outlook turn it light in dark mode.
     text: '#000000',
     labelInk: '#000000',
-    divider: '#89c641',
+    divider: '#2b2b2b',
   },
   dark: {
     id: 'dark',
@@ -28,7 +28,7 @@ export const SIGNATURE_MODES = {
     logo: '#9bd14b',
     text: '#ffffff',
     labelInk: '#ffffff',
-    divider: '#89c641',
+    divider: '#c4c4c4',
   },
 } as const
 

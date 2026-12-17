@@ -1,6 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { GriffinLogo } from './components/GriffinLogo'
 import { SignatureForm } from './components/SignatureForm'
+import { StyleSwitcher } from './components/StyleSwitcher'
+import {
+  DEFAULT_STYLE_ID,
+  getStoredStyle,
+  storeStyle,
+  type AppStyleId,
+} from './config/styles'
 
 type Theme = 'dark' | 'light'
 type ThemeMode = 'manual' | 'system'
@@ -52,6 +59,24 @@ export default function App() {
     }
   }, [theme, themeMode])
 
+  // The look (src/skins.css). Corporate until the person picks another one.
+  const [style, setStyle] = useState<AppStyleId>(() =>
+    typeof window === 'undefined' ? DEFAULT_STYLE_ID : getStoredStyle(),
+  )
+
+  // Hovering a look in the switcher shows it without choosing it.
+  const [previewStyle, setPreviewStyle] = useState<AppStyleId | null>(null)
+  const shownStyle = previewStyle ?? style
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.style = shownStyle
+  }, [shownStyle])
+
+  const chooseStyle = (next: AppStyleId) => {
+    setStyle(next)
+    storeStyle(next)
+  }
+
   const chooseTheme = (next: Theme) => {
     setTheme(next)
     setThemeMode('manual')
@@ -59,6 +84,12 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {/* Animated page background, drawn per look in src/skins.css. Hidden in Classic. */}
+      <div className="app-bg" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="top-band">
         <div className="container">
           <header className="site-header">
@@ -103,8 +134,12 @@ export default function App() {
             </div>
           </header>
           <div className="page-intro">
-            <h1>Create your email signature</h1>
-            <p>Fill in five fields, copy, and paste it into your email.</p>
+            <div className="page-intro__text">
+              <h1>
+                Create your <span className="hl">email signature</span>
+              </h1>
+              <p>Fill in five fields, copy, and paste it into your email.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -114,6 +149,8 @@ export default function App() {
           <SignatureForm />
         </div>
       </main>
+
+      <StyleSwitcher style={style} onChange={chooseStyle} onPreview={setPreviewStyle} />
     </div>
   )
 }
