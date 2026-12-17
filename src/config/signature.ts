@@ -12,21 +12,22 @@ export const SIGNATURE_MODES = {
   light: {
     id: 'light',
     label: 'Light mode',
-    description: 'Green text for white or light email backgrounds.',
+    description: 'Black text for white or light email backgrounds.',
     previewBackground: '#ffffff',
     logo: '#8cc63f',
-    text: '#89c641',
-    labelInk: '#89c641',
+    // Plain black text and links: Gmail and Outlook turn it light in dark mode.
+    text: '#000000',
+    labelInk: '#000000',
     divider: '#89c641',
   },
   dark: {
     id: 'dark',
     label: 'Dark mode',
-    description: 'Green text for dark-mode inboxes.',
+    description: 'Light text, as dark-mode inboxes show the black text.',
     previewBackground: '#1f1f1f',
     logo: '#9bd14b',
-    text: '#89c641',
-    labelInk: '#89c641',
+    text: '#ffffff',
+    labelInk: '#ffffff',
     divider: '#89c641',
   },
 } as const
