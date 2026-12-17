@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { fillSignatureForm, invalidSignatureFixture, validWhitespaceSignatureFixture } from '../fixtures/signature'
+import { fillSignatureForm, typeInto, invalidSignatureFixture, validWhitespaceSignatureFixture } from '../fixtures/signature'
 
 test.describe('2.2.1-2.2.1: Validate email format and company domain, phone format, whitespace, and accepted input.', () => {
   test('keeps paired inputs aligned when one field displays a validation error', async ({ page }) => {
@@ -14,7 +14,7 @@ test.describe('2.2.1-2.2.1: Validate email format and company domain, phone form
     const initialTopDifference = Math.abs((await getTop(firstName)) - (await getTop(surname)))
     expect(initialTopDifference).toBeLessThan(1)
 
-    await firstName.fill('')
+    await typeInto(firstName, '')
     await firstName.blur()
     await expect(page.locator('#firstName-error')).toBeVisible()
 
@@ -26,22 +26,24 @@ test.describe('2.2.1-2.2.1: Validate email format and company domain, phone form
     await page.goto('/')
 
     await fillSignatureForm(page, { jobTitle: '12345' })
-    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.locator('#jobTitle').blur()
 
     await expect(page.locator('#jobTitle-error')).toHaveText('Job title must include at least one letter')
+    await expect(page.getByRole('status')).toHaveText('')
+    await expect(page.getByRole('button', { name: 'Download HTML' })).toBeDisabled()
 
-    await page.locator('#jobTitle').fill('VP 2')
-    await page.getByRole('button', { name: 'Continue' }).click()
+    await typeInto(page.locator('#jobTitle'), 'VP 2')
 
-    await expect(page.getByRole('heading', { name: "You're ready for a Griffin signature" })).toBeVisible()
+    await expect(page.locator('#jobTitle-error')).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveText('Ready')
+    await expect(page.getByRole('button', { name: 'Download HTML' })).toBeEnabled()
   })
 
   test('flags invalid values and accepts valid values with extra whitespace', async ({ page }) => {
     await page.goto('/')
 
     await fillSignatureForm(page, invalidSignatureFixture)
-
-    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.locator('#phone').press('Enter')
 
     await expect(page.locator('#email-error')).toHaveText(
       'Use your @griffinglobaltech.com or @thejitu.com email',
@@ -49,6 +51,8 @@ test.describe('2.2.1-2.2.1: Validate email format and company domain, phone form
     await expect(page.locator('#phone-error')).toHaveText(
       'Enter a valid phone number for the selected country',
     )
+    await expect(page.getByRole('status')).toHaveText('')
+    await expect(page.getByRole('button', { name: 'Download HTML' })).toBeDisabled()
 
     await fillSignatureForm(page, validWhitespaceSignatureFixture)
     await page.locator('#firstName').blur()
@@ -57,20 +61,26 @@ test.describe('2.2.1-2.2.1: Validate email format and company domain, phone form
     await page.locator('#email').blur()
     await page.locator('#phone').blur()
 
-    await page.getByRole('button', { name: 'Continue' }).click()
-
-    await expect(page.getByRole('heading', { name: "You're ready for a Griffin signature" })).toBeVisible()
-    await expect(page.locator('.success-summary dd').nth(0)).toHaveText('Ada Lovelace')
-    await expect(page.locator('.success-summary dd').nth(1)).toHaveText('Senior Product Engineer')
+    await expect(page.locator('#email-error')).toHaveCount(0)
+    await expect(page.locator('#phone-error')).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveText('Ready')
+    // The preview uses the trimmed values.
+    await expect(
+      page.getByRole('img', {
+        name: 'Light inbox preview of the email signature for Ada Lovelace, Senior Product Engineer',
+      }),
+    ).toBeVisible()
   })
 
   test('accepts a thejitu.com company email', async ({ page }) => {
     await page.goto('/')
 
     await fillSignatureForm(page, { email: 'ada.lovelace@thejitu.com' })
-    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.locator('#email').blur()
 
-    await expect(page.getByRole('heading', { name: "You're ready for a Griffin signature" })).toBeVisible()
-    await expect(page.locator('.success-summary dd').nth(2)).toHaveText('ada.lovelace@thejitu.com')
+    await expect(page.locator('#email')).toHaveAttribute('aria-invalid', 'false')
+    await expect(page.locator('#email-error')).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveText('Ready')
+    await expect(page.getByRole('button', { name: 'Download HTML' })).toBeEnabled()
   })
 })

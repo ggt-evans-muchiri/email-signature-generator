@@ -25,9 +25,16 @@ export const validWhitespaceSignatureFixture = Object.freeze({
 export async function fillSignatureForm(page, overrides = {}) {
   const details = { ...signatureFixture, ...overrides }
 
-  await page.locator('#firstName').fill(details.firstName)
-  await page.locator('#surname').fill(details.surname)
-  await page.locator('#jobTitle').fill(details.jobTitle)
-  await page.locator('#email').fill(details.email)
-  await page.locator('#phone').fill(details.phone)
+  await typeInto(page.locator('#firstName'), details.firstName)
+  await typeInto(page.locator('#surname'), details.surname)
+  await typeInto(page.locator('#jobTitle'), details.jobTitle)
+  await typeInto(page.locator('#email'), details.email)
+  await typeInto(page.locator('#phone'), details.phone)
+}
+
+// The form keeps each field read-only until it has focus (this stops browser autofill),
+// so put focus in the field first, as a person would by clicking or tabbing, then type.
+export async function typeInto(field, value) {
+  await field.focus()
+  await field.fill(value)
 }

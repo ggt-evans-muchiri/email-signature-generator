@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Controller, useForm, useWatch, type SubmitHandler } from 'react-hook-form'
+import type { FocusEvent, KeyboardEvent } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { CountryCode } from 'libphonenumber-js'
 import { FormField } from './FormField'
+import { HowToAdd } from './HowToAdd'
+import { PhoneCountryPicker } from './PhoneCountryPicker'
 import { SignatureStudio } from './SignatureStudio'
 import {
   REQUIRED_FIELDS,
@@ -10,8 +14,19 @@ import {
   type SignatureFormData,
   type SignatureFormInput,
 } from '../schemas/signatureForm'
-import { formatPhoneNumber } from '../utils/phone'
-import { PhoneCountryPicker } from './PhoneCountryPicker'
+import { formatPhoneNumber, isPhoneCountryCode } from '../utils/phone'
+
+type WatchedValues = Partial<SignatureFormInput>
+
+const LOCKED_FIELDS = new Set<string>(REQUIRED_FIELDS)
+
+// Shown in the live preview until the person fills the field in.
+const PREVIEW_PLACEHOLDERS = {
+  name: 'Your name',
+  jobTitle: 'Job title',
+  email: 'name@griffinglobaltech.com',
+  phone: '000 000 0000',
+}
 
 function capitalizeWords(value: string) {
   return value.replace(/(^|[\s-])(\p{L})/gu, (_, separator: string, letter: string) =>
@@ -23,29 +38,43 @@ function capitalizeInput(event: { currentTarget: HTMLInputElement }) {
   event.currentTarget.value = capitalizeWords(event.currentTarget.value)
 }
 
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path
-        d="M5 10.5 8.2 13.8 15 6.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
+function canFormatPhone(phone: string, country: CountryCode) {
+  try {
+    formatPhoneNumber(phone, country)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// The renderer needs a complete SignatureFormData. While the form is still being filled in,
+// show what has been typed so far and a placeholder for everything else.
+function buildPreviewDetails(values: WatchedValues): SignatureFormData {
+  const firstName = values.firstName?.trim() ?? ''
+  const surname = values.surname?.trim() ?? ''
+  const hasName = Boolean(firstName || surname)
+  const phoneCountry = isPhoneCountryCode(values.phoneCountry) ? values.phoneCountry : 'US'
+  const phone = values.phone?.trim() ?? ''
+
+  return {
+    firstName: hasName ? firstName : PREVIEW_PLACEHOLDERS.name,
+    surname: hasName ? surname : '',
+    jobTitle: values.jobTitle?.trim() || PREVIEW_PLACEHOLDERS.jobTitle,
+    email: values.email?.trim() || PREVIEW_PLACEHOLDERS.email,
+    phone: phone && canFormatPhone(phone, phoneCountry) ? phone : PREVIEW_PLACEHOLDERS.phone,
+    phoneCountry,
+    linkedinUrl: '',
+    calendarUrl: '',
+  }
 }
 
 export function SignatureForm() {
-  const [signatureDetails, setSignatureDetails] = useState<SignatureFormData | null>(null)
-
   const {
     register,
-    handleSubmit,
     reset,
+    trigger,
     control,
-    formState: { errors, isSubmitting, isSubmitSuccessful, dirtyFields, touchedFields },
+    formState: { errors },
   } = useForm<SignatureFormInput, unknown, SignatureFormData>({
     resolver: zodResolver(signatureFormSchema),
     defaultValues: signatureFormDefaults,
@@ -53,245 +82,163 @@ export function SignatureForm() {
     reValidateMode: 'onChange',
   })
 
-  const values = useWatch({ control })
+  const values = useWatch({ control }) as WatchedValues
 
-  const completedRequired = useMemo(
-    () =>
-      REQUIRED_FIELDS.filter((field) => {
-        const value = values[field]
-        return typeof value === 'string' && value.trim().length > 0 && !errors[field]
-      }).length,
-    [errors, values],
-  )
+  const readiness = useMemo(() => {
+    const result = signatureFormSchema.safeParse(values)
+    return result.success
+      ? { details: result.data, previewDetails: result.data }
+      : { details: null, previewDetails: buildPreviewDetails(values) }
+  }, [values])
 
-  const progress = Math.round((completedRequired / REQUIRED_FIELDS.length) * 100)
-
-  const onSubmit: SubmitHandler<SignatureFormData> = async (data) => {
-    await new Promise((resolve) => setTimeout(resolve, 450))
-    console.info('Signature form submitted', data)
+  // There is no submit step any more: Enter in a field checks every field at once, so people
+  // can see everything that still needs fixing. The country search uses Enter itself.
+  const validateOnEnter = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter' || event.defaultPrevented) return
+    if (!(event.target instanceof HTMLInputElement)) return
+    event.preventDefault()
+    void trigger()
   }
 
-  if (isSubmitSuccessful && signatureDetails) {
-    return <SignatureStudio details={signatureDetails} onBack={() => setSignatureDetails(null)} />
+  // Browsers (Edge "Saved info", Chrome) ignore autocomplete="off" on name, email and phone
+  // fields. They do not offer saved info for a read-only field, so each field stays read-only
+  // until it has focus, and locks again when focus leaves it.
+  const [editingField, setEditingField] = useState<string | null>(null)
+  const unlockFocusedField = (event: FocusEvent<HTMLFormElement>) => {
+    if (event.target instanceof HTMLInputElement && LOCKED_FIELDS.has(event.target.id)) {
+      setEditingField(event.target.id)
+    }
   }
-
-  if (isSubmitSuccessful) {
-    return (
-      <section className="form-card form-card--success" aria-live="polite">
-        <div className="success-mark" aria-hidden="true">
-          <CheckIcon />
-        </div>
-        <p className="eyebrow">Details captured</p>
-        <h2>You&apos;re ready for a Griffin signature</h2>
-        <p className="lede">
-          {values.firstName} {values.surname}&apos;s details passed validation. Preview and
-          generation come next.
-        </p>
-        <dl className="success-summary">
-          <div>
-            <dt>Name</dt>
-            <dd>
-              {values.firstName} {values.surname}
-            </dd>
-          </div>
-          <div>
-            <dt>Title</dt>
-            <dd>{values.jobTitle}</dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{values.email}</dd>
-          </div>
-          <div>
-            <dt>Phone</dt>
-            <dd>
-              {values.phone && values.phoneCountry
-                ? formatPhoneNumber(values.phone, values.phoneCountry)
-                : ''}
-            </dd>
-          </div>
-        </dl>
-        <div className="form-actions form-actions--success">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => setSignatureDetails(signatureFormSchema.parse(values))}
-          >
-            Generate signature
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => reset(signatureFormDefaults)}
-          >
-            Enter another person
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={() => reset(values)}>
-            Edit these details
-          </button>
-        </div>
-      </section>
-    )
-  }
+  const lockFields = () => setEditingField(null)
 
   return (
-    <form className="form-card" onSubmit={handleSubmit(onSubmit)} noValidate>
-      <header className="form-card__header">
-        <p className="eyebrow">Email signature</p>
-        <h1>Tell us who this signature is for</h1>
-        <p className="lede">
-          Required fields match Griffin Global Technologies standards: first name, surname,
-          job title, company email, and phone.
-        </p>
+    <>
+      <div className="workspace">
+        <form
+          className="card details-card"
+          aria-labelledby="details-title"
+          noValidate
+          autoComplete="off"
+          onSubmit={(event) => event.preventDefault()}
+          onKeyDown={validateOnEnter}
+          onFocus={unlockFocusedField}
+          onBlur={lockFields}
+        >
+          <div className="card__body">
+            <div className="card__heading">
+              <h2 id="details-title">Your details</h2>
+              <p>All five fields are required.</p>
+            </div>
 
-        <div className="progress" aria-label="Required fields completed">
-          <div className="progress__meta">
-            <span>
-              {completedRequired} of {REQUIRED_FIELDS.length} required fields
-            </span>
-            <span>{progress}%</span>
-          </div>
-          <div className="progress__track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-            <span className="progress__fill" style={{ width: `${progress}%` }} />
-          </div>
-        </div>
-      </header>
+            <div className="form-grid">
+              <FormField id="firstName" label="First name" error={errors.firstName?.message}>
+                {(fieldProps) => (
+                  <input
+                    {...fieldProps}
+                    {...register('firstName', { onChange: capitalizeInput })}
+                    readOnly={editingField !== 'firstName'}
+                    className="input"
+                    autoComplete="off"
+                    placeholder="Dan"
+                  />
+                )}
+              </FormField>
+              <FormField id="surname" label="Surname" error={errors.surname?.message}>
+                {(fieldProps) => (
+                  <input
+                    {...fieldProps}
+                    {...register('surname', { onChange: capitalizeInput })}
+                    readOnly={editingField !== 'surname'}
+                    className="input"
+                    autoComplete="off"
+                    placeholder="Hoover"
+                  />
+                )}
+              </FormField>
+            </div>
 
-      <fieldset className="form-section">
-        <legend>Identity</legend>
-        <div className="form-grid">
-          <FormField id="firstName" label="First name" required error={errors.firstName?.message}>
-            {(fieldProps) => (
-              <input
-                {...fieldProps}
-                {...register('firstName', { onChange: capitalizeInput })}
-                autoComplete="given-name"
-                placeholder="Dan"
-              />
-            )}
-          </FormField>
-          <FormField id="surname" label="Surname" required error={errors.surname?.message}>
-            {(fieldProps) => (
-              <input
-                {...fieldProps}
-                {...register('surname', { onChange: capitalizeInput })}
-                autoComplete="family-name"
-                placeholder="Hoover"
-              />
-            )}
-          </FormField>
-        </div>
-      </fieldset>
-
-      <fieldset className="form-section">
-        <legend>Role</legend>
-        <div className="form-grid">
-          <FormField
-            id="jobTitle"
-            label="Job title"
-            required
-            error={errors.jobTitle?.message}
-            className="span-2"
-          >
-            {(fieldProps) => (
-              <input
-                {...fieldProps}
-                {...register('jobTitle', { onChange: capitalizeInput })}
-                autoComplete="organization-title"
-                placeholder="Chief Executive Officer"
-              />
-            )}
-          </FormField>
-        </div>
-      </fieldset>
-
-      <fieldset className="form-section">
-        <legend>Contact</legend>
-        <div className="form-grid">
-          <FormField
-            id="email"
-            label="Company email"
-            required
-            error={errors.email?.message}
-            hint="Use your @griffinglobaltech.com or @thejitu.com address."
-            className="span-2"
-          >
-            {(fieldProps) => (
-              <input
-                {...fieldProps}
-                {...register('email')}
-                type="email"
-                inputMode="email"
-                autoComplete="off"
-                placeholder="name@griffinglobaltech.com"
-              />
-            )}
-          </FormField>
-          <FormField
-            id="phone"
-            label="Phone"
-            required
-            error={errors.phone?.message}
-            hint="Type a country name in the dropdown; its calling code appears beside it."
-          >
-            {(fieldProps) => (
-              <div className="phone-field">
-                <Controller
-                  name="phoneCountry"
-                  control={control}
-                  render={({ field }) => (
-                    <PhoneCountryPicker
-                      value={field.value}
-                      onChange={field.onChange}
-                      describedBy="phone-hint"
-                      error={errors.phoneCountry?.message}
-                    />
-                  )}
-                />
+            <FormField id="jobTitle" label="Job title" error={errors.jobTitle?.message}>
+              {(fieldProps) => (
                 <input
                   {...fieldProps}
-                  {...register('phone')}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  placeholder="678 261 8289"
+                  {...register('jobTitle', { onChange: capitalizeInput })}
+                  readOnly={editingField !== 'jobTitle'}
+                  className="input"
+                  autoComplete="off"
+                  placeholder="Chief Executive Officer"
                 />
-              </div>
-            )}
-          </FormField>
-        </div>
-      </fieldset>
+              )}
+            </FormField>
 
-      <div className="company-note" role="note">
-        <p>
-          Company name, website, and Alpharetta headquarters are applied automatically to every
-          Griffin signature.
-        </p>
-        <ul>
-          <li>Griffin Global Technologies</li>
-          <li>griffinglobaltech.com</li>
-          <li>1165 Sanctuary Parkway, Suite 300, Alpharetta, GA 30009</li>
-        </ul>
+            <FormField
+              id="email"
+              label="Work email"
+              error={errors.email?.message}
+              hint="Griffin or Jitu work address only."
+            >
+              {(fieldProps) => (
+                <input
+                  {...fieldProps}
+                  {...register('email')}
+                  readOnly={editingField !== 'email'}
+                  className="input"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  placeholder="name@griffinglobaltech.com"
+                />
+              )}
+            </FormField>
+
+            <FormField id="phone" label="Phone" error={errors.phone?.message}>
+              {(fieldProps) => (
+                <div className="phone-field">
+                  <Controller
+                    name="phoneCountry"
+                    control={control}
+                    render={({ field }) => (
+                      <PhoneCountryPicker
+                        value={field.value}
+                        onChange={field.onChange}
+                        describedBy={errors.phone ? 'phone-error' : undefined}
+                        error={errors.phoneCountry?.message}
+                      />
+                    )}
+                  />
+                  <input
+                    {...fieldProps}
+                    {...register('phone')}
+                    readOnly={editingField !== 'phone'}
+                    className="input"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="678 261 8289"
+                  />
+                </div>
+              )}
+            </FormField>
+          </div>
+
+          <div className="card__footer">
+            <span className="card__note">Company details are added for you.</span>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => reset(signatureFormDefaults)}
+            >
+              Clear
+            </button>
+          </div>
+        </form>
+
+        <SignatureStudio
+          details={readiness.details}
+          previewDetails={readiness.previewDetails}
+        />
       </div>
 
-      {Object.keys(errors).length > 0 && (Object.keys(dirtyFields).length > 0 || Object.keys(touchedFields).length > 0) ? (
-        <p className="form-banner" role="alert">
-          Fix the highlighted fields before continuing.
-        </p>
-      ) : null}
-
-      <div className="form-actions form-actions--form">
-        <button type="submit" className="btn btn--primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Validating…' : 'Continue'}
-        </button>
-        <button
-          type="button"
-          className="btn btn--ghost"
-          onClick={() => reset(signatureFormDefaults)}
-        >
-          Clear form
-        </button>
-      </div>
-    </form>
+      <HowToAdd />
+    </>
   )
 }

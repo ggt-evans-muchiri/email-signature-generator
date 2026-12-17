@@ -1,27 +1,29 @@
 import { expect, test } from '@playwright/test'
 
-import { fillSignatureForm, signatureFixture } from '../fixtures/signature'
+import { fillSignatureForm, typeInto, signatureFixture } from '../fixtures/signature'
 
 test.describe('2.0.1-2.0.1: Check that required fields, labels, placeholders, and text entry are available.', () => {
   test('displays the signature form and accepts user input', async ({ page }) => {
     await page.goto('/')
 
-    await page.locator('#firstName').fill('ada')
+    await typeInto(page.locator('#firstName'), 'ada')
     await expect(page.locator('#firstName')).toHaveValue('Ada')
-    await page.locator('#surname').fill('lovelace')
+    await typeInto(page.locator('#surname'), 'lovelace')
     await expect(page.locator('#surname')).toHaveValue('Lovelace')
     await expect(page.locator('#email')).toHaveValue('')
-    await page.locator('#jobTitle').fill('chief executive officer')
+    await typeInto(page.locator('#jobTitle'), 'chief executive officer')
     await expect(page.locator('#jobTitle')).toHaveValue('Chief Executive Officer')
 
-    await expect(page.getByRole('heading', { name: 'Tell us who this signature is for' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Create your email signature' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Copy signature' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Download HTML' })).toBeDisabled()
 
     const fields = [
       { selector: '#firstName', label: 'First name' },
       { selector: '#surname', label: 'Surname' },
       { selector: '#jobTitle', label: 'Job title' },
-      { selector: '#email', label: 'Company email' },
+      { selector: '#email', label: 'Work email' },
       { selector: '#phone', label: 'Phone' },
     ]
 
@@ -48,7 +50,8 @@ test.describe('2.0.1-2.0.1: Check that required fields, labels, placeholders, an
     await expect(page.locator('#email')).toHaveValue(signatureFixture.email)
     await expect(page.locator('#phone')).toHaveValue(signatureFixture.phone)
 
-    await expect(page.locator('[role="progressbar"]')).toBeVisible()
-    await expect(page.locator('[role="progressbar"]')).toHaveAttribute('aria-valuenow', '100')
+    // All five fields complete: the signature is ready to export.
+    await expect(page.getByRole('status')).toHaveText('Ready')
+    await expect(page.getByRole('button', { name: 'Download HTML' })).toBeEnabled()
   })
 })

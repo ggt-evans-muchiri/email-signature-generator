@@ -52,36 +52,85 @@ export default function App() {
     }
   }, [theme, themeMode])
 
-  const nextTheme = theme === 'dark' ? 'light' : 'dark'
-
-  const handleThemeToggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark'
+  const chooseTheme = (next: Theme) => {
     setTheme(next)
     setThemeMode('manual')
   }
 
   return (
     <div className="app-shell">
-      <header className="site-header">
-        <GriffinLogo />
-        <button
-          type="button"
-          className="theme-toggle"
-          onClick={handleThemeToggle}
-          aria-label={`Switch to ${nextTheme} mode`}
-        >
-          {theme === 'dark' ? 'Light' : 'Dark'}
-        </button>
-      </header>
+      <div className="top-band">
+        <div className="container">
+          <header className="site-header">
+            <div className="site-header__brand">
+              <GriffinLogo mode={theme} />
+              <svg
+                className="site-header__slash"
+                aria-hidden="true"
+                width="16"
+                height="24"
+                viewBox="0 0 16 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              >
+                <path d="M11 3 5 21" />
+              </svg>
+              <span className="site-header__product">Email Signature Generator</span>
+            </div>
+            <div className="theme-switch" role="group" aria-label="Theme">
+              <button
+                type="button"
+                className="theme-switch__btn"
+                onClick={() => chooseTheme('light')}
+                aria-pressed={theme === 'light'}
+                aria-label="Light theme"
+                title="Light theme"
+              >
+                <SunIcon />
+              </button>
+              <button
+                type="button"
+                className="theme-switch__btn"
+                onClick={() => chooseTheme('dark')}
+                aria-pressed={theme === 'dark'}
+                aria-label="Dark theme"
+                title="Dark theme"
+              >
+                <MoonIcon />
+              </button>
+            </div>
+          </header>
+          <div className="page-intro">
+            <h1>Create your email signature</h1>
+            <p>Fill in five fields, copy, and paste it into your email.</p>
+          </div>
+        </div>
+      </div>
 
       <main className="site-main">
-        <SignatureForm />
+        <div className="container stack">
+          <SignatureForm />
+        </div>
       </main>
-
-      <footer className="site-footer">
-        <GriffinLogo compact />
-        <p>Internal tool for Griffin Global Technologies team members.</p>
-      </footer>
     </div>
+  )
+}
+
+function SunIcon() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  )
+}
+
+function MoonIcon() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </svg>
   )
 }

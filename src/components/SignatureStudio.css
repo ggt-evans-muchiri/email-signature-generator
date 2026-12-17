@@ -1,132 +1,103 @@
+/* The signature renderer draws the logo in Montserrat, so it must stay loaded. */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
 
-.studio .form-card__header h2 {
-  margin: 8px 0 10px;
-  font-size: clamp(1.7rem, 4vw, 2.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+.preview-card {
+  flex: 1.4 1 480px;
 }
 
-.studio__controls {
+.preview-card__body {
+  gap: 16px;
+}
+
+.preview-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
+/* Pill switch, filled like the fields; the chosen option is a raised pill. */
 .segmented {
-  display: inline-flex;
-  padding: 4px;
-  border: 1px solid var(--line);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 55%, transparent);
+  background: var(--field);
 }
 
-.segmented__option {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
+.segmented__btn {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-weight: 800;
-  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.segmented__option.is-active {
-  background: var(--lime);
-  color: #101208;
+.segmented__btn:hover {
+  color: var(--fg);
 }
 
-.segmented__option:focus-visible,
-.switch input:focus-visible + .switch__track,
-.size-option:has(input:focus-visible) {
-  outline: 3px solid var(--lime-dim);
-  outline-offset: 2px;
+.segmented__btn[aria-pressed='true'] {
+  background: var(--raised);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  color: var(--fg);
 }
 
-.switch {
-  display: inline-flex;
+/* ---------- Stage with the mock email ---------- */
+
+.stage {
+  display: flex;
+  flex: 1;
   align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.switch input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.switch__track {
-  position: relative;
-  width: 44px;
-  height: 26px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--ink) 55%, transparent);
-  transition: background 160ms ease;
-}
-
-.switch__track::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--muted);
-  transition: transform 160ms ease, background 160ms ease;
-}
-
-.switch input:checked + .switch__track {
-  background: var(--lime-dim);
-  border-color: var(--lime);
-}
-
-.switch input:checked + .switch__track::after {
-  transform: translateX(18px);
-  background: var(--lime);
-}
-
-.studio__preview {
-  margin: 0;
+  justify-content: center;
   min-width: 0;
-  display: grid;
-  gap: 10px;
+  padding: clamp(12px, 2.5vw, 20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+  background-color: var(--subtle);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
-.studio__preview figcaption {
-  color: var(--muted);
-  font-size: 0.86rem;
+/* The inbox colours are fixed: they stand for the recipient's email client, not this app. */
+.mail {
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid;
+  border-radius: 12px;
+  font-family: Arial, Helvetica, sans-serif;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
-.signature-stage {
-  position: relative;
-  min-height: 180px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  place-items: center;
-  padding: clamp(16px, 4vw, 40px);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+.mail--light {
+  border-color: #e6e6e6;
+  background: #ffffff;
+  color: #222222;
+}
+
+.mail--dark {
+  border-color: #333333;
+  background: #1f1f1f;
+  color: #e3e3e3;
+}
+
+.mail__body {
+  width: 100%;
   overflow: hidden;
-  transition: background 160ms ease;
 }
 
-.signature-stage.is-checker {
-  background-color: #ffffff;
-  background-image: conic-gradient(#d9ddd2 25%, transparent 0 50%, #d9ddd2 0 75%, transparent 0);
-  background-size: 20px 20px;
-}
-
-.signature-stage.is-checker--dark {
-  background-color: #1f1f1f;
-  background-image: conic-gradient(#2e2e2e 25%, transparent 0 50%, #2e2e2e 0 75%, transparent 0);
+.mail__greeting {
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .signature-canvas {
@@ -135,86 +106,65 @@
   height: auto;
 }
 
-.signature-stage__loading {
-  position: absolute;
-  margin: 0;
-  color: #7a8470;
-  font-weight: 700;
-}
-
-.size-options {
-  display: grid;
-  gap: 12px;
-}
-
-.size-option {
-  position: relative;
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  cursor: pointer;
-  transition: border-color 160ms ease, background 160ms ease;
-}
-
-.size-option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.size-option:hover {
-  border-color: var(--lime);
-}
-
-.size-option.is-active {
-  border-color: var(--lime);
-  background: var(--lime-dim);
-}
-
-.size-option__title {
-  font-weight: 800;
-}
-
-.size-option__title span {
-  color: var(--lime);
-  margin-left: 4px;
-}
-
-.size-option__dims {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-
-.size-option__hint {
+.preview-note {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
 }
 
-.studio__status {
-  margin: 0;
-  min-height: 1.4em;
+/* ---------- Footer: status and export ---------- */
+
+.status {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.status__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--input);
+}
+
+/* Nothing to say until the signature is ready; the live region stays in place. */
+.status--idle .status__dot {
+  visibility: hidden;
+}
+
+.status__text {
   color: var(--muted);
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
-.studio__status.is-error {
+.status--ready .status__dot {
+  background: var(--primary);
+}
+
+.status--ready .status__text {
+  color: var(--fg);
+}
+
+.status--error .status__dot {
+  background: var(--danger);
+}
+
+.status--error .status__text {
   color: var(--danger);
 }
 
-@media (min-width: 760px) {
-  .size-options {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.export-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .switch__track,
-  .switch__track::after,
-  .signature-stage,
-  .size-option {
-    transition: none;
-  }
+.download-button,
+.copy-button {
+  flex: 1 1 auto;
 }

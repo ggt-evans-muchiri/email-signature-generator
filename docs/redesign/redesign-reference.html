@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Griffin email signature generator</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;family=Oswald:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.gsg *{box-sizing:border-box}
+.gsg input,.gsg select,.gsg button{font:inherit;color:inherit}
+.gsg input,.gsg select,.gsg button{transition:border-color .15s,background .15s,box-shadow .15s}
+.gsg input:hover,.gsg select:hover{border-color:var(--muted)}
+.gsg input:focus-visible,.gsg select:focus-visible,.gsg button:focus-visible{outline:none;border-color:var(--ring) !important;box-shadow:0 0 0 1px var(--surface),0 0 0 3px var(--ring) !important}
+.gsg input::placeholder{color:var(--placeholder)}
+.gsg input[aria-invalid="true"]{border-color:var(--danger) !important}
+.gsg select{appearance:none;-webkit-appearance:none}
+.gsg button:disabled{opacity:.4;cursor:not-allowed !important}
+.gsg .b2:hover:not(:disabled){background:var(--hover) !important}
+.gsg .b1:hover:not(:disabled){filter:brightness(1.07)}
+</style>
+</helmet>
+<div class="gsg" style="--bg: {{t.bg}}; --surface: {{t.surface}}; --subtle: {{t.subtle}}; --hover: {{t.hover}}; --border: {{t.border}}; --input: {{t.input}}; --fg: {{t.fg}}; --muted: {{t.muted}}; --placeholder: {{t.placeholder}}; --dot: {{t.dot}}; --brand: {{t.brand}}; --ring: {{t.ring}}; --danger: {{t.danger}}; --primary: #B4E04A; --primary-fg: #0B0C0A; min-height: 1040px; background: var(--bg); color: var(--fg); font-family: Geist, system-ui, sans-serif; font-size: 14px; line-height: 20px">
+
+<div style="background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 clamp(16px, 3vw, 24px)">
+<div style="max-width: 1120px; margin: 0 auto">
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px">
+<div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+<div role="img" aria-label="Griffin Global Technologies" style="font-family: Oswald, 'Arial Narrow', sans-serif; font-weight: 700; font-size: 22px; line-height: 0.9; letter-spacing: 0.02em; color: var(--brand); border-bottom: 2px solid var(--brand); padding-bottom: 3px">GRIFFIN</div>
+<svg aria-hidden="true" width="16" height="24" viewBox="0 0 16 24" fill="none" stroke="var(--input)" stroke-width="1.5" stroke-linecap="round"><path d="M11 3 5 21"></path></svg>
+<span style="font-weight: 500; white-space: nowrap">Email signature</span>
+</div>
+<div role="group" aria-label="Theme" style="display: flex; gap: 2px; border: 1px solid var(--border); border-radius: 999px; padding: 3px">
+<button type="button" onClick="{{setLightTheme}}" aria-pressed="{{isLightTheme}}" aria-label="Light theme" title="Light theme" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 999px; cursor: pointer; background: {{lightThemeBtn.bg}}; color: {{lightThemeBtn.fg}}">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+</button>
+<button type="button" onClick="{{setDarkTheme}}" aria-pressed="{{isDarkTheme}}" aria-label="Dark theme" title="Dark theme" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 999px; cursor: pointer; background: {{darkThemeBtn.bg}}; color: {{darkThemeBtn.fg}}">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+</button>
+</div>
+</header>
+<div style="padding: 32px 0 40px">
+<h1 style="margin: 0 0 8px; font-size: clamp(24px, 2vw + 14px, 32px); line-height: 1.25; font-weight: 600; letter-spacing: -0.04em">Create your email signature</h1>
+<p style="margin: 0; color: var(--muted)">Fill in five fields, copy, and paste it into your email.</p>
+</div>
+</div>
+</div>
+
+<div style="padding: 32px clamp(16px, 3vw, 24px) 48px">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+
+<form style="flex: 1 1 360px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h2 style="margin: 0 0 4px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em">Your details</h2>
+<p style="margin: 0; color: var(--muted)">All five fields are required.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="first" style="font-size: 13px; line-height: 1; color: var(--muted)">First name</label>
+<input id="first" value="{{first}}" onChange="{{setFirst}}" placeholder="Dan" autocomplete="given-name" style="width: 100%; height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--input); border-radius: 6px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="last" style="font-size: 13px; line-height: 1; color: var(--muted)">Surname</label>
+<input id="last" value="{{last}}" onChange="{{setLast}}" placeholder="Hoover" autocomplete="family-name" style="width: 100%; height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--input); border-radius: 6px">
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="title" style="font-size: 13px; line-height: 1; color: var(--muted)">Job title</label>
+<input id="title" value="{{title}}" onChange="{{setTitle}}" placeholder="Chief Executive Officer" autocomplete="organization-title" style="height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--input); border-radius: 6px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="email" style="font-size: 13px; line-height: 1; color: var(--muted)">Work email</label>
+<input id="email" type="email" value="{{email}}" onChange="{{setEmail}}" aria-invalid="{{emailInvalid}}" aria-describedby="email-hint" placeholder="name@griffinglobaltech.com" autocomplete="email" style="height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--input); border-radius: 6px">
+<span id="email-hint" style="font-size: 12px; line-height: 16px; color: {{emailHintColor}}">Griffin or Jitu work address only.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="phone" style="font-size: 13px; line-height: 1; color: var(--muted)">Phone</label>
+<div style="display: flex">
+<div style="position: relative; width: 104px; flex-shrink: 0">
+<select aria-label="Country code" value="{{cc}}" onChange="{{setCc}}" style="width: 100%; height: 40px; padding: 0 30px 0 12px; background: var(--subtle); border: 1px solid var(--input); border-radius: 6px 0 0 6px; cursor: pointer">
+<option value="+1">US +1</option>
+<option value="+254">KE +254</option>
+<option value="+44">UK +44</option>
+<option value="+27">ZA +27</option>
+</select>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 10px; top: 13px; pointer-events: none"><path d="m6 9 6 6 6-6"></path></svg>
+</div>
+<input id="phone" type="tel" value="{{phone}}" onChange="{{setPhone}}" placeholder="678 261 8289" autocomplete="tel-national" style="flex: 1; min-width: 0; height: 40px; padding: 0 12px; margin-left: -1px; background: var(--surface); border: 1px solid var(--input); border-radius: 0 6px 6px 0">
+</div>
+</div>
+</div>
+<div style="background: var(--subtle); border-top: 1px solid var(--border); padding: 12px 24px; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<span style="font-size: 13px; color: var(--muted)">Company details are added for you.</span>
+<button type="button" class="b2" onClick="{{clear}}" style="height: 40px; padding: 0 14px; background: var(--surface); border: 1px solid var(--input); border-radius: 6px; font-weight: 500; cursor: pointer; white-space: nowrap">Clear</button>
+</div>
+</form>
+
+<section aria-label="Preview and export" style="flex: 1.4 1 480px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em">Preview</h2>
+<div role="group" aria-label="Inbox background" style="display: flex; gap: 2px; border: 1px solid var(--border); border-radius: 8px; padding: 3px">
+<button type="button" onClick="{{toLight}}" aria-pressed="{{isLight}}" style="height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 5px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; background: {{lightBtn.bg}}; color: {{lightBtn.fg}}">Light inbox</button>
+<button type="button" onClick="{{toDark}}" aria-pressed="{{isDark}}" style="height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 5px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; background: {{darkBtn.bg}}; color: {{darkBtn.fg}}">Dark inbox</button>
+</div>
+</div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 8px; padding: clamp(12px, 2.5vw, 20px); background-color: var(--subtle); background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 16px 16px">
+<div style="width: 100%; max-width: 560px; background: {{mailBg}}; border: 1px solid {{mailBorder}}; border-radius: 8px; padding: clamp(14px, 2.5vw, 24px); font-family: Arial, Helvetica, sans-serif; box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.08)">
+<div ref="{{stageRef}}" style="width: 100%; overflow: hidden">
+<div style="font-size: 13px; line-height: 20px; color: {{mailText}}; margin-bottom: 12px">Kind regards,</div>
+<div style="zoom: {{zoom}}; width: 481px; height: 139px; display: flex; align-items: center; gap: 20px; color: {{sigGreen}}">
+<div style="font-family: Oswald, 'Arial Narrow', sans-serif; font-size: 34px; line-height: 1; width: 193px; flex-shrink: 0">
+<div style="font-weight: 700; line-height: 0.82; letter-spacing: 0.02em">GRIFFIN</div>
+<div style="display: flex; align-items: center; gap: 7px; margin-top: 5px">
+<div style="flex: 1; height: 3px; background: {{sigGreen}}"></div>
+<span style="font-size: 8px; letter-spacing: 0.08em; white-space: nowrap">GLOBAL TECHNOLOGIES</span>
+</div>
+</div>
+<div style="width: 2px; height: 110px; background: {{sigGreen}}; flex-shrink: 0"></div>
+<div style="display: flex; flex-direction: column; min-width: 0; font-size: 12px; line-height: 19px; white-space: nowrap">
+<span style="font-size: 19px; line-height: 25px">{{fullName}}</span>
+<span style="font-size: 13px; font-weight: 700">{{titleShown}}</span>
+<span><b>Email:</b> <span style="color: {{sigValue}}">{{emailShown}}</span></span>
+<span><b>Phone:</b> <span style="color: {{sigValue}}">{{phoneShown}}</span></span>
+<span style="font-weight: 700; text-decoration: underline">GRIFFIN Global Technologies</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; color: var(--muted)">{{previewNote}}</span>
+</div>
+<div style="background: var(--subtle); border-top: 1px solid var(--border); padding: 12px 24px; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<div role="status" style="flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13px">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; background: {{dotColor}}"></span>
+<span style="color: {{statusColor}}">{{status}}</span>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 0 1 auto">
+<div role="group" aria-label="Download PNG" style="display: flex; flex: 1 1 auto">
+<button type="button" class="b2" onClick="{{download}}" disabled="{{notReady}}" style="flex: 1; height: 40px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--input); border-radius: 6px 0 0 6px; background: var(--surface); font-weight: 500; cursor: pointer; white-space: nowrap">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>
+Download PNG</button>
+<div style="position: relative; width: 62px; flex-shrink: 0; margin-left: -1px">
+<select aria-label="PNG size" value="{{size}}" onChange="{{setSize}}" style="width: 100%; height: 40px; padding: 0 26px 0 12px; border: 1px solid var(--input); border-radius: 0 6px 6px 0; background: var(--surface); font-weight: 500; cursor: pointer">
+<option value="1">1x</option>
+<option value="2">2x</option>
+<option value="3">3x</option>
+</select>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 9px; top: 13px; pointer-events: none"><path d="m6 9 6 6 6-6"></path></svg>
+</div>
+</div>
+<button type="button" class="b1" onClick="{{copy}}" disabled="{{notReady}}" style="flex: 1 1 auto; height: 40px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 6px; background: var(--primary); color: var(--primary-fg); font-weight: 500; cursor: pointer; white-space: nowrap">
+<sc-if value="{{copied}}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+</sc-if>
+<sc-if value="{{notCopied}}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+</sc-if>
+{{copyLabel}}</button>
+</div>
+</div>
+</section>
+</div>
+
+<section aria-label="Add it to your email" style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden">
+<div style="padding: 24px 24px 0">
+<h2 style="margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em">Add it to your email</h2>
+</div>
+<div role="group" aria-label="Email app" style="display: flex; gap: 20px; padding: 0 24px; border-bottom: 1px solid var(--border)">
+<button type="button" onClick="{{toGmail}}" aria-pressed="{{isGmail}}" style="height: 40px; padding: 0; margin-bottom: -1px; background: transparent; border: 0; border-bottom: 2px solid {{gmailTab.line}}; color: {{gmailTab.fg}}; cursor: pointer">Gmail</button>
+<button type="button" onClick="{{toOutlook}}" aria-pressed="{{isOutlook}}" style="height: 40px; padding: 0; margin-bottom: -1px; background: transparent; border: 0; border-bottom: 2px solid {{outlookTab.line}}; color: {{outlookTab.fg}}; cursor: pointer">Outlook</button>
+</div>
+<ol style="margin: 0; padding: 24px; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 32px">
+<sc-for list="{{steps}}" as="step" hint-placeholder-count="3">
+<li style="display: flex; flex-direction: column; gap: 6px">
+<span aria-hidden="true" style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; color: var(--muted)">{{step.n}}</span>
+<span>{{step.text}}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1280,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: null, first: 'Evans', last: 'Wanjau', title: 'Software Engineer', email: 'evans@griffinglobaltech.com', cc: '+1', phone: '678 261 8289', mode: 'light', size: '2', app: 'gmail', copied: false, saved: false, zoom: 1 };
+    this.stageRef = (el) => {
+      if (!el || el === this.stageEl) return;
+      this.stageEl = el;
+      if (this.ro) this.ro.disconnect();
+      if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(el); }
+      this.measure();
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); if (this.ro) this.ro.disconnect(); }
+  measure() {
+    if (!this.stageEl) return;
+    const w = this.stageEl.clientWidth;
+    if (!w) return;
+    const z = Math.round(Math.min(1, Math.max(0.4, w / 481)) * 100) / 100;
+    if (z !== this.state.zoom) this.setState({ zoom: z });
+  }
+  flash(key) {
+    clearTimeout(this.timer);
+    this.setState({ copied: key === 'copied', saved: key === 'saved' });
+    this.timer = setTimeout(() => this.setState({ copied: false, saved: false }), 2600);
+  }
+  renderVals() {
+    const s = this.state;
+    const theme = s.theme || this.props.theme || 'dark';
+    const dark = theme === 'dark';
+    const t = dark
+      ? { bg: '#070807', surface: '#0D0F0C', subtle: '#090A08', hover: '#191C16', border: '#23261F', input: '#32362C', fg: '#F4F7EC', muted: '#A3A897', placeholder: '#6B7062', dot: '#262A22', brand: '#B4E04A', ring: '#B4E04A', danger: '#F4937C' }
+      : { bg: '#FAFBF8', surface: '#FFFFFF', subtle: '#F7F8F4', hover: '#F1F3EC', border: '#E4E6DD', input: '#D3D6CA', fg: '#0B0C0A', muted: '#5A5F52', placeholder: '#989C8E', dot: '#D9DCD0', brand: '#4A7304', ring: '#4A7304', danger: '#B93216' };
+    const set = (k) => (e) => this.setState({ [k]: e.target.value, copied: false, saved: false });
+    const seg = (on) => on ? { bg: 'var(--hover)', fg: 'var(--fg)' } : { bg: 'transparent', fg: 'var(--muted)' };
+    const tab = (on) => on ? { line: 'var(--fg)', fg: 'var(--fg)' } : { line: 'transparent', fg: 'var(--muted)' };
+    const light = s.mode === 'light';
+    const email = s.email.trim();
+    const okDomain = /^[^@\s]+@(griffinglobaltech\.com|thejitu\.com)$/i.test(email);
+    const invalid = email.length > 0 && !okDomain;
+    const missing = [];
+    if (!s.first.trim()) missing.push('first name');
+    if (!s.last.trim()) missing.push('surname');
+    if (!s.title.trim()) missing.push('job title');
+    if (!okDomain) missing.push('work email');
+    if (s.phone.replace(/\D/g, '').length < 6) missing.push('phone');
+    const list = (a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    const ready = missing.length === 0;
+    const dims = { 1: '481 × 139', 2: '962 × 278', 3: '1443 × 417' };
+    const status = !ready ? 'Add your ' + list(missing)
+      : s.copied ? 'Copied to clipboard'
+      : s.saved ? 'PNG saved to downloads'
+      : 'Ready';
+    const gmail = s.app === 'gmail';
+    const steps = (gmail
+      ? ['Copy your signature.', 'In Gmail, open Settings, then See all settings.', 'Scroll to Signature, paste it in, and save.']
+      : ['Copy your signature.', 'In Outlook, open Settings, then Account, then Signatures.', 'Paste it in and save.']
+    ).map((text, i) => ({ n: '0' + (i + 1), text }));
+    return {
+      t, isDarkTheme: dark, isLightTheme: !dark,
+      setLightTheme: () => this.setState({ theme: 'light' }), setDarkTheme: () => this.setState({ theme: 'dark' }),
+      lightThemeBtn: seg(!dark), darkThemeBtn: seg(dark),
+      first: s.first, last: s.last, title: s.title, email: s.email, cc: s.cc, phone: s.phone, size: s.size,
+      setFirst: set('first'), setLast: set('last'), setTitle: set('title'), setEmail: set('email'), setCc: set('cc'), setPhone: set('phone'), setSize: set('size'),
+      clear: () => this.setState({ first: '', last: '', title: '', email: '', phone: '', copied: false, saved: false }),
+      emailInvalid: invalid,
+      emailHintColor: invalid ? 'var(--danger)' : 'var(--muted)',
+      stageRef: this.stageRef, zoom: s.zoom,
+      previewNote: s.zoom < 1 ? 'Scaled to fit · real size 481 × 139 px' : 'Real size · 481 × 139 px · PNG at ' + s.size + 'x is ' + dims[s.size] + ' px',
+      isLight: light, isDark: !light,
+      toLight: () => this.setState({ mode: 'light' }), toDark: () => this.setState({ mode: 'dark' }),
+      lightBtn: seg(light), darkBtn: seg(!light),
+      mailBg: light ? '#FFFFFF' : '#1F1F1F',
+      mailBorder: light ? '#E6E6E6' : '#333333',
+      mailText: light ? '#222222' : '#E3E3E3',
+      sigGreen: light ? '#89C641' : '#8CC63F',
+      sigValue: light ? '#89C641' : '#FFFFFF',
+      fullName: (s.first + ' ' + s.last).trim() || 'Your name',
+      titleShown: s.title.trim() || 'Job title',
+      emailShown: email || 'name@griffinglobaltech.com',
+      phoneShown: s.cc + ' ' + (s.phone.trim() || '000 000 0000'),
+      notReady: !ready,
+      copy: () => this.flash('copied'), download: () => this.flash('saved'),
+      copied: s.copied, notCopied: !s.copied,
+      copyLabel: s.copied ? 'Copied' : 'Copy signature',
+      status, statusColor: ready ? 'var(--fg)' : 'var(--muted)',
+      dotColor: ready ? 'var(--primary)' : 'var(--input)',
+      isGmail: gmail, isOutlook: !gmail,
+      toGmail: () => this.setState({ app: 'gmail' }), toOutlook: () => this.setState({ app: 'outlook' }),
+      gmailTab: tab(gmail), outlookTab: tab(!gmail),
+      steps
+    };
+  }
+}
+</script>
+</body>
+</html>

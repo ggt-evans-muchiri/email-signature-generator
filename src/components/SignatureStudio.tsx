@@ -1,32 +1,52 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  DEFAULT_SCALE_ID,
-  SIGNATURE_COMPANY,
-  SIGNATURE_MODES,
-  SIGNATURE_SCALES,
-  type SignatureMode,
-  type SignatureScaleId,
-} from '../config/signature'
+import type { SignatureMode } from '../config/signature'
 import type { SignatureFormData } from '../schemas/signatureForm'
 import {
-  createSignaturePng,
+  createLogoDataUrl,
   downloadBlob,
   loadSignatureFonts,
   renderSignature,
   signatureFileName,
 } from '../services/signatureRenderer'
-import {
-  canCopySignature,
-  copySignature,
-} from '../services/signatureActions'
+import { buildSignatureHtml } from '../services/signatureHtml'
+import { canCopySignature, copySignature } from '../services/signatureActions'
 import './SignatureStudio.css'
 
+const FLASH_MS = 2500
 
-const MODE_IDS = Object.values(SIGNATURE_MODES).map(({ id }) => id)
+// The same signature Copy puts on the clipboard (light logo at 2x, live text and links),
+// wrapped in a small page so the file opens in a browser.
+async function createSignatureHtmlFile(details: SignatureFormData) {
+  const { dataUrl, size } = await createLogoDataUrl({ mode: 'light', scale: 2 })
+  const fullName = `${details.firstName} ${details.surname}`.trim().replace(/[<>&]/g, '')
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Email signature: ${fullName}</title>
+</head>
+<body>
+${buildSignatureHtml(details, { src: dataUrl, ...size })}
+</body>
+</html>
+`
+  return new Blob([html], { type: 'text/html' })
+}
+
+// Reuses the existing file naming, e.g. griffin-signature-ada-lovelace.html.
+const htmlFileName = (details: SignatureFormData) =>
+  signatureFileName(details, { mode: 'light', scale: 1 }).replace(/-light\.png$/, '.html')
+
+const INBOXES: { mode: SignatureMode; label: string }[] = [
+  { mode: 'light', label: 'Light inbox' },
+  { mode: 'dark', label: 'Dark inbox' },
+]
 
 type SignatureStudioProps = {
-  details: SignatureFormData
-  onBack: () => void
+  /** Validated details, or null while the form is incomplete or invalid. */
+  details: SignatureFormData | null
+  /** What to draw in the preview: the details, or placeholders for missing fields. */
+  previewDetails: SignatureFormData
 }
 
 type SignatureSize = {
@@ -34,28 +54,26 @@ type SignatureSize = {
   height: number
 }
 
-type StudioStatus = {
-  busy: boolean
-  message: string
-  error: boolean
+// A notice belongs to the details it was about, so editing the form clears it.
+type Notice = {
+  kind: 'busy' | 'copied' | 'saved' | 'error'
+  text: string
+  details: SignatureFormData
 }
 
-function initialMode(): SignatureMode {
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
-}
-
-export function SignatureStudio({ details, onBack }: SignatureStudioProps) {
+export function SignatureStudio({ details, previewDetails }: SignatureStudioProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [mode, setMode] = useState<SignatureMode>(initialMode)
-  const [scaleId, setScaleId] = useState<SignatureScaleId>(DEFAULT_SCALE_ID)
-  const [showTransparency, setShowTransparency] = useState(false)
+  const mailBodyRef = useRef<HTMLDivElement>(null)
+  // Most inboxes are light, and this app's own theme says nothing about the recipient's.
+  const [mode, setMode] = useState<SignatureMode>('light')
   const [fontsReady, setFontsReady] = useState(false)
   const [size, setSize] = useState<SignatureSize | null>(null)
-  const [status, setStatus] = useState<StudioStatus>({ busy: false, message: '', error: false })
+  const [availableWidth, setAvailableWidth] = useState<number | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
 
-  const scale = SIGNATURE_SCALES.find((option) => option.id === scaleId) ?? SIGNATURE_SCALES[1]
-  const activeMode = SIGNATURE_MODES[mode]
-  const fullName = `${details.firstName} ${details.surname}`
+  const currentNotice = notice && details && notice.details === details ? notice : null
+  const busy = currentNotice?.kind === 'busy'
+  const ready = Boolean(details) && fontsReady
 
   useEffect(() => {
     let cancelled = false
@@ -70,186 +88,173 @@ export function SignatureStudio({ details, onBack }: SignatureStudioProps) {
   useEffect(() => {
     if (!fontsReady || !canvasRef.current) return
     const previewScale = Math.max(2, Math.ceil(window.devicePixelRatio || 1))
-    setSize(renderSignature(canvasRef.current, details, { mode, scale: previewScale }))
-  }, [details, mode, fontsReady])
-
-  const download = async () => {
-    setStatus({ busy: true, message: 'Generating PNG…', error: false })
     try {
-      const { blob } = await createSignaturePng(details, { mode, scale: scale.value })
-      const fileName = signatureFileName(details, { mode, scale: scale.value })
-      downloadBlob(blob, fileName)
-      setStatus({ busy: false, message: `Downloaded ${fileName}`, error: false })
+      setSize(renderSignature(canvasRef.current, previewDetails, { mode, scale: previewScale }))
     } catch {
-      setStatus({
-        busy: false,
-        message: 'The image could not be generated. Try again or use another browser.',
-        error: true,
+      // Half-typed details the renderer can't draw yet: keep the last good preview.
+    }
+  }, [previewDetails, mode, fontsReady])
+
+  // Scale the signature down when the mail card is narrower than its real width.
+  useEffect(() => {
+    const element = mailBodyRef.current
+    if (!element) return
+    const measure = () => setAvailableWidth(element.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (notice?.kind !== 'copied' && notice?.kind !== 'saved') return
+    const timer = setTimeout(() => setNotice(null), FLASH_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  const copy = async () => {
+    if (!details) return
+    setNotice({ kind: 'busy', text: 'Copying…', details })
+    try {
+      await copySignature(details)
+      setNotice({ kind: 'copied', text: 'Copied to clipboard', details })
+    } catch {
+      setNotice({
+        kind: 'error',
+        text: 'Copy failed. Allow clipboard access, or use Download instead.',
+        details,
       })
     }
   }
 
-  // Dark mode ink is light, so it needs a dark checkerboard to stay readable.
-  const stageClass = showTransparency
-    ? `signature-stage is-checker${mode === 'dark' ? ' is-checker--dark' : ''}`
-    : 'signature-stage'
-
-const copy = async () => {
-  setStatus({ busy: true, message: 'Copying…', error: false })
-  try {
-    await copySignature(details)
-    setStatus({
-      busy: false,
-      message:
-        'Copied. Paste it into the signature box in Outlook or Gmail: logo, details and links are all included.',
-      error: false,
-    })
-  } catch {
-    setStatus({
-      busy: false,
-      message: 'Copy failed. Allow clipboard access, or use Download instead.',
-      error: true,
-    })
+  const download = async () => {
+    if (!details) return
+    setNotice({ kind: 'busy', text: 'Generating HTML…', details })
+    try {
+      downloadBlob(await createSignatureHtmlFile(details), htmlFileName(details))
+      setNotice({ kind: 'saved', text: 'HTML saved to downloads', details })
+    } catch {
+      setNotice({
+        kind: 'error',
+        text: 'The HTML file could not be generated. Try again or use another browser.',
+        details,
+      })
+    }
   }
-}
+
+  const scaledToFit = Boolean(size && availableWidth !== null && availableWidth < size.width)
+  const displayWidth = size ? Math.min(size.width, availableWidth ?? size.width) : undefined
+
+  let previewNote = 'Preparing preview…'
+  if (size) {
+    const realSize = `${size.width} × ${size.height} px`
+    previewNote = scaledToFit
+      ? `Scaled to fit · real size ${realSize} · text and links stay clickable`
+      : `Real size · ${realSize} · text and links stay clickable`
+  }
+
+  const statusText = details ? (currentNotice?.text ?? 'Ready') : ''
+  const statusTone = currentNotice?.kind === 'error' ? 'error' : details ? 'ready' : 'idle'
+
+  const copySupported = canCopySignature()
+  const copied = currentNotice?.kind === 'copied'
+  const fullName = `${previewDetails.firstName} ${previewDetails.surname}`.trim()
+  const inboxLabel = mode === 'dark' ? 'Dark inbox' : 'Light inbox'
 
   return (
-    <section className="form-card studio" aria-labelledby="studio-title">
-      <header className="form-card__header">
-        <p className="eyebrow">Signature preview</p>
-        <h2 id="studio-title">{fullName}&apos;s Griffin signature</h2>
-        <p className="lede">
-          Choose light or dark mode, check the preview, then download a transparent PNG to add
-          to your email client.
-        </p>
-      </header>
-
-      <div className="studio__controls">
-        <div className="segmented" role="radiogroup" aria-label="Signature mode">
-          {MODE_IDS.map((modeId) => (
-            <button
-              key={modeId}
-              type="button"
-              role="radio"
-              aria-checked={mode === modeId}
-              className={`segmented__option${mode === modeId ? ' is-active' : ''}`}
-              onClick={() => setMode(modeId)}
-            >
-              {SIGNATURE_MODES[modeId].label}
-            </button>
-          ))}
+    <section className="card preview-card" aria-labelledby="preview-title">
+      <div className="card__body preview-card__body">
+        <div className="preview-head">
+          <h2 id="preview-title">Preview</h2>
+          <div className="segmented" role="group" aria-label="Inbox background">
+            {INBOXES.map((inbox) => (
+              <button
+                key={inbox.mode}
+                type="button"
+                className="segmented__btn"
+                aria-pressed={mode === inbox.mode}
+                onClick={() => setMode(inbox.mode)}
+              >
+                {inbox.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={showTransparency}
-            onChange={(event) => setShowTransparency(event.target.checked)}
-          />
-          <span className="switch__track" aria-hidden="true" />
-          Show transparency
-        </label>
-      </div>
-
-      <figure className="studio__preview">
-        <div
-          className={stageClass}
-          style={showTransparency ? undefined : { background: activeMode.previewBackground }}
-        >
-          <canvas
-            ref={canvasRef}
-            className="signature-canvas"
-            role="img"
-            aria-label={`${activeMode.label} email signature for ${fullName}`}
-            style={size ? { width: `${size.width}px` } : undefined}
-          />
-          {!fontsReady ? <p className="signature-stage__loading">Preparing preview…</p> : null}
-        </div>
-        <figcaption>
-          {showTransparency
-            ? 'The checkerboard shows the transparent areas of the PNG.'
-            : `Previewed on a ${mode === 'dark' ? 'dark' : 'white'} email background. ${activeMode.description}`}
-        </figcaption>
-      </figure>
-
-      <fieldset className="form-section">
-        <legend>Image size</legend>
-        <div className="size-options">
-          {SIGNATURE_SCALES.map((option) => (
-            <label
-              key={option.id}
-              className={`size-option${option.id === scaleId ? ' is-active' : ''}`}
-            >
-              <input
-                type="radio"
-                name="signature-scale"
-                value={option.id}
-                checked={option.id === scaleId}
-                onChange={() => setScaleId(option.id)}
+        <div className="stage">
+          <div className={`mail mail--${mode}`}>
+            <div className="mail__body" ref={mailBodyRef}>
+              <p className="mail__greeting">Kind regards,</p>
+              <canvas
+                ref={canvasRef}
+                className="signature-canvas"
+                role="img"
+                aria-label={`${inboxLabel} preview of the email signature for ${fullName}, ${previewDetails.jobTitle}`}
+                style={displayWidth ? { width: `${displayWidth}px` } : undefined}
               />
-              <span className="size-option__title">
-                {option.label} <span>{option.id}</span>
-              </span>
-              <span className="size-option__dims">
-                {size
-                  ? `${size.width * option.value} × ${size.height * option.value} px`
-                  : '—'}
-              </span>
-              <span className="size-option__hint">{option.description}</span>
-            </label>
-          ))}
+            </div>
+          </div>
         </div>
-      </fieldset>
 
-      <div className="company-note" role="note">
-        <p>
-          <strong>Adding it to Outlook or Gmail:</strong>
-        </p>
-        <ul>
-          <li>
-            Use <strong>Copy signature</strong> and paste into the signature editor. Your email,
-            phone and {SIGNATURE_COMPANY.websiteLabel} stay as clickable text, and your inbox
-            adjusts the colours in dark mode automatically.
-          </li>
-          {size ? (
-            <li>
-              Inserting a downloaded PNG instead? Set its width to {size.width} px so it shows
-              at the right size, and pick the mode that matches your inbox. Dark mode text is
-              white, so it looks blank on a white background.
-            </li>
-          ) : null}
-        </ul>
+        <p className="preview-note">{previewNote}</p>
       </div>
 
-      <p
-        className={`studio__status${status.error ? ' is-error' : ''}`}
-        role={status.error ? 'alert' : 'status'}
-      >
-        {status.message}
-      </p>
+      <div className="card__footer preview-card__footer">
+        <div className={`status status--${statusTone}`} role="status">
+          <span className="status__dot" aria-hidden="true" />
+          <span className="status__text">{statusText}</span>
+        </div>
 
-      <div className="form-actions studio__actions">
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={copy}
-          disabled={status.busy || !fontsReady || !canCopySignature()}
-          title={canCopySignature() ? undefined : 'Copy is not supported in this browser. Use Download instead.'}
-        >
-          Copy signature
-        </button>
-        <button
-          type="button"
-          className="btn btn--ghost"
-          onClick={download}
-          disabled={status.busy || !fontsReady}
-        >
-          Download PNG
-        </button>
-        <button type="button" className="btn btn--ghost btn--back" onClick={onBack}>
-          Back to details
-        </button>
+        <div className="export-actions">
+          <button
+            type="button"
+            className="btn btn--secondary download-button"
+            onClick={download}
+            disabled={!ready || busy}
+          >
+            <DownloadIcon />
+            Download HTML
+          </button>
+
+          <button
+            type="button"
+            className="btn btn--primary copy-button"
+            onClick={copy}
+            disabled={!ready || busy || !copySupported}
+            title={copySupported ? undefined : 'Copy is not supported in this browser. Use Download instead.'}
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />}
+            {copied ? 'Copied' : 'Copy signature'}
+          </button>
+        </div>
       </div>
     </section>
+  )
+}
+
+function DownloadIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M12 15V3" />
+    </svg>
+  )
+}
+
+function CopyIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="14" height="14" x="8" y="8" rx="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
   )
 }

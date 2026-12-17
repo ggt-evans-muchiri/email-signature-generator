@@ -43,26 +43,46 @@ async function expectNoHorizontalOverflow(page) {
   )
 }
 
-async function expectMobileActionLayout(page, groupSelector, buttonCount) {
-  const buttons = await page.locator(`${groupSelector} .btn`).evaluateAll((elements) =>
-    elements.map((element) => {
-      const { x, y, width } = element.getBoundingClientRect()
-      return { x, y, width }
-    }),
+// The spec asks for every label, hint and button to stay on one line.
+async function expectSingleLineText(page) {
+  const wrapped = await page
+    .locator('label, .field__hint, button, .card__note')
+    .evaluateAll((elements) =>
+      elements
+        .filter((element) => element.getClientRects().length > 0)
+        .map((element) => {
+          // Measure text only: icons and flags sit beside the text, not on another line.
+          const tops = []
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+          while (walker.nextNode()) {
+            const range = document.createRange()
+            range.selectNodeContents(walker.currentNode)
+            for (const rect of range.getClientRects()) {
+              if (rect.width > 0 && rect.height > 0) tops.push(rect.top)
+            }
+          }
+          const lines = tops.length ? 1 + tops.filter((top) => top - Math.min(...tops) > 4).length : 0
+          return { text: element.textContent.trim(), lines }
+        })
+        .filter(({ text, lines }) => text && lines > 1),
+    )
+
+  expect(wrapped).toEqual([])
+}
+
+async function expectButtonsInsideViewport(page, width) {
+  const outside = await page.locator('button').evaluateAll(
+    (elements, viewportWidth) =>
+      elements
+        .map((element) => {
+          const { left, right, width: buttonWidth } = element.getBoundingClientRect()
+          return { name: element.textContent.trim() || element.getAttribute('aria-label'), left, right, buttonWidth }
+        })
+        .filter(({ buttonWidth, left, right }) => buttonWidth > 0 && (left < 0 || right > viewportWidth)),
+    width,
   )
 
-  expect(buttons).toHaveLength(buttonCount)
-  if (buttonCount === 2) {
-    expect(Math.abs(buttons[0].y - buttons[1].y)).toBeLessThan(1)
-    expect(Math.abs(buttons[0].width - buttons[1].width)).toBeLessThan(1)
-    expect(buttons[0].x).toBeLessThan(buttons[1].x)
-    return
-  }
-
-  expect(buttons[0].y).toBeLessThan(buttons[1].y)
-  expect(Math.abs(buttons[1].y - buttons[2].y)).toBeLessThan(1)
-  expect(Math.abs(buttons[1].width - buttons[2].width)).toBeLessThan(1)
-  expect(buttons[1].x).toBeLessThan(buttons[2].x)
+  expect(outside).toEqual([])
 }
 
 test.describe('5.2.1-5.2.x: Check the complete workflow at desktop, tablet, and mobile viewports.', () => {
@@ -71,16 +91,19 @@ test.describe('5.2.1-5.2.x: Check the complete workflow at desktop, tablet, and 
       await page.setViewportSize(viewport)
       await page.goto('/')
 
-      await expect(page.getByRole('heading', { name: 'Tell us who this signature is for' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Create your email signature' })).toBeVisible()
       await expectNoHorizontalOverflow(page)
-      if (viewport.width < 760) {
-        await expectMobileActionLayout(page, '.form-actions--form', 2)
-      }
+      await expectSingleLineText(page)
+      await expectButtonsInsideViewport(page, viewport.width)
 
-      const themeToggle = page.locator('.theme-toggle')
-      const initialThemeTarget = await themeToggle.getAttribute('aria-label')
-      await themeToggle.click()
-      await expect(themeToggle).not.toHaveAttribute('aria-label', initialThemeTarget)
+      const themeGroup = page.getByRole('group', { name: 'Theme' })
+      const initialTheme = await page.locator('html').getAttribute('data-theme')
+      const otherTheme = initialTheme === 'dark' ? 'light' : 'dark'
+      const otherThemeButton = themeGroup.getByRole('button', { name: `${otherTheme === 'dark' ? 'Dark' : 'Light'} theme` })
+      await expect(otherThemeButton).toHaveAttribute('aria-pressed', 'false')
+      await otherThemeButton.click()
+      await expect(otherThemeButton).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', otherTheme)
 
       const countryPickerTrigger = page.getByRole('button', { name: 'Choose country calling code' })
       await countryPickerTrigger.click()
@@ -94,33 +117,34 @@ test.describe('5.2.1-5.2.x: Check the complete workflow at desktop, tablet, and 
       await page.getByRole('combobox', { name: 'Search countries or calling codes' }).press('Escape')
 
       await fillSignatureForm(page)
-      await page.getByRole('button', { name: 'Continue' }).click()
-      await expect(page.getByRole('heading', { name: "You're ready for a Griffin signature" })).toBeVisible()
-      await expectNoHorizontalOverflow(page)
-      if (viewport.width < 760) {
-        await expectMobileActionLayout(page, '.form-actions--success', 3)
-      }
-
-      await page.getByRole('button', { name: 'Generate signature' }).click()
-      await expect(page.getByRole('heading', { name: "Ada Lovelace's Griffin signature" })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled()
+      await expect(page.getByRole('status')).toHaveText('Ready')
+      await expect(page.getByRole('button', { name: 'Download HTML' })).toBeEnabled()
       await expectNoHorizontalOverflow(page)
 
-      const previewStage = page.locator('.signature-stage')
-      const stageHasNoHorizontalOverflow = await previewStage.evaluate(
-        (stage) => stage.scrollWidth <= stage.clientWidth,
-      )
-      expect(stageHasNoHorizontalOverflow).toBe(true)
+      // The signature scales down to fit instead of scrolling sideways.
+      const mailBody = page.locator('.mail__body')
+      const signatureFits = await mailBody.evaluate((body) => {
+        const canvas = body.querySelector('canvas')
+        return (
+          body.scrollWidth <= body.clientWidth &&
+          canvas.getBoundingClientRect().right <= body.getBoundingClientRect().right + 0.5
+        )
+      })
+      expect(signatureFits).toBe(true)
 
-      await page.getByRole('radio', { name: 'Dark' }).click()
-      await page.locator('.switch').click()
-      await expect(page.getByRole('checkbox', { name: 'Show transparency' })).toBeChecked()
+      const darkInbox = page.getByRole('button', { name: 'Dark inbox' })
+      await darkInbox.click()
+      await expect(darkInbox).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: 'Light inbox' })).toHaveAttribute('aria-pressed', 'false')
+      await expect(
+        page.getByRole('img', { name: /^Dark inbox preview of the email signature for Ada Lovelace/ }),
+      ).toBeVisible()
+
       await expect(page.getByRole('button', { name: 'Copy signature' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Back to details' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Clear' })).toBeVisible()
       await expectNoHorizontalOverflow(page)
-      if (viewport.width < 760) {
-        await expectMobileActionLayout(page, '.studio__actions', 3)
-      }
+      await expectSingleLineText(page)
+      await expectButtonsInsideViewport(page, viewport.width)
     })
   }
 })
